@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Qatar forecast lab</title>
+<meta name="claude:search" content="An interactive showcase of a machine learning weather forecaster for Qatar, running on simulated weather. It opens on the forecast: 15 days, weekly odds and a seasonal outlook with heat wave and humidity chances. Below are the past years of training data and a small model you can train live. Light grey and white page with black text, a blue fan chart and coral heat warnings. Also a weather model demo, a gradient boosting explainer or a school science project.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#141414;--mut:#50565c;--sun:#e3e5e7;--sunmut:#3f4449;--b1:#5aa9d9;--b2:#2b7fb5;--hot:#cf3a0c;--sea:#0b63a8;--mid:#dcdfe2;--line:#d9dcdf;--pale:#f4f5f6;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font-stretch:115%;font-weight:750;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3.2vw,38px)}h3{font-size:17px;font-weight:700}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+.lead{max-width:66ch;margin-top:10px}.small{font-size:14px;color:var(--mut)}
+b,.n{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;background:var(--bg);border:1px solid var(--mut);border-radius:6px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--sea)}
+button{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid currentColor;background:none;cursor:pointer;font-weight:600}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:17px;width:100%}
+:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600}label>input,label>select{margin-top:4px;font-weight:400;font-size:16px}
+svg{display:block;width:100%}svg text{font:13px Archivo,Arial,sans-serif;fill:var(--ink)}
+i.k{display:inline-block;width:18px;height:10px;margin-right:6px;border-radius:2px}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:6px;font-size:14px;line-height:1.4;white-space:pre-line;max-width:240px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top,#real{background:var(--sun)}#top{--b1:#abcfe6;--b2:#6fb0d8}#top .small{color:var(--sunmut)}
+#hero{display:grid;grid-template-columns:minmax(0,1fr);gap:30px;margin-top:22px}
+#ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:14px 22px;align-items:end;border-top:1px solid var(--ink);padding-top:18px}
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pre button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:10px}
+#figs b{display:block;font-size:clamp(30px,4.6vw,54px);font-weight:750;font-stretch:112%;line-height:1.05}
+#figs span{font-size:14px;line-height:1.3;display:block}
+#fan{height:clamp(270px,36vw,400px);touch-action:pan-y}
+@media(max-width:1000px){#ctl{grid-template-columns:repeat(2,minmax(0,1fr))}#ctl .wide{grid-column:1/-1}}
+@media(max-width:460px){#ctl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band" id="top"><div class="in">
+<h1>Qatar forecast lab</h1>
+<p class="lead">The weather from tomorrow to seven months ahead. The past years it learned from are at the end.</p>
+<p class="small" style="margin-top:6px">Showcase only. All weather here is simulated, so don’t use it for real decisions. The training is real and runs in your browser.</p>
+<div class="pre" id="pre" role="group" aria-label="Example situations"></div>
+<div id="hero">
+<div id="view">
+<div id="figs"></div>
+<svg id="fan" role="img" aria-label="Forecast high temperature from tomorrow to seven months ahead, with the likely range widening over time"></svg>
+<div class="key" style="margin-top:8px"><span><i class="k" style="background:var(--ink);height:3px;vertical-align:middle"></i>Expected high</span><span><i class="k" style="background:var(--b2)"></i>Half of outcomes</span><span><i class="k" style="background:var(--b1)"></i>8 in 10 outcomes</span><span><i class="k" style="border-top:2px dashed var(--ink);height:0;vertical-align:middle"></i>Normal</span><span><i class="k" style="border-top:2px dotted var(--hot);height:0;vertical-align:middle"></i>Heat wave level</span></div>
+</div>
+<div id="ctl">
+<label>Place<select id="place"></select></label>
+<label>Forecast starts from<input type="date" id="start"></label>
+<div class="wide"><div class="two">
+<label>High today<input type="number" id="rt" min="5" max="55" step="0.5"></label>
+<label>Humidity %<input type="number" id="rh" min="5" max="100"></label>
+<label>Wind km/h<input type="number" id="rw" min="0" max="80"></label></div></div>
+<label>Sea temperature: <span id="seao"></span><input type="range" id="sea" min="-2" max="2" step="0.5" value="0.5"></label>
+<label>Shamal wind<select id="sham"><option value="-1">Weaker</option><option value="0" selected>Normal</option><option value="1">Stronger</option></select></label>
+</div>
+</div></div></header>
+
+<style>
+#days{background:var(--pale)}
+#alerts{margin:18px 0;display:grid;gap:8px}
+#alerts p{padding:12px 16px;border-radius:6px;font-weight:600;background:var(--bg)}#alerts p.h{background:var(--hot);color:var(--on)}#alerts p.c{background:var(--sea);color:var(--on)}
+.day{display:grid;grid-template-columns:6.5em 2.6em minmax(0,1fr) 2.6em 4.6em 4.6em 5.2em 4.2em;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.day.hd{border:0;font-size:13px;color:var(--mut);align-items:end}
+.day>*{text-align:right}.day>:first-child{text-align:left;font-weight:600}
+.trk{position:relative;height:16px;background:var(--mid);border-radius:4px}.trk i{position:absolute;top:0;bottom:0;background:var(--b1);border-radius:4px}.trk i.x{background:var(--hot)}.trk u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink);box-shadow:0 0 0 1.5px var(--pale)}
+.day s{display:none;text-decoration:none}
+@media(max-width:760px){.day{grid-template-columns:5.6em 2.2em minmax(0,1fr) 2.2em}.day.hd{display:none}.day>.e{grid-row:2;text-align:left;font-size:13px;color:var(--mut);line-height:1.3}.day s{display:block}.day>.e:nth-of-type(n){grid-column:auto}.day{row-gap:4px}
+.day{grid-template-columns:repeat(4,minmax(0,1fr))}.day>.d{grid-column:1/-1}.day>.lo{grid-column:1;text-align:left}.day>.trk{grid-column:2/4}.day>.hi{grid-column:4}.day>.e{grid-row:3}}
+</style>
+<section class="band" id="days"><div class="in">
+<h2>Day by day, the next 15 days</h2>
+<div id="alerts"></div>
+<label style="max-width:340px">Raise an alert when the chance passes <span id="alo"></span><input type="range" id="alert" min="20" max="90" step="5" value="50"></label>
+<div class="key" style="margin:16px 0 6px"><span><i class="k" style="background:var(--b1)"></i>Low to high</span><span><i class="k" style="background:var(--hot)"></i>Heat wave level</span><span><i class="k" style="background:var(--ink);width:3px;height:16px;vertical-align:middle"></i>High before correction</span></div>
+<div id="dl"></div>
+</div></section>
+
+<style>
+.wk{display:grid;grid-template-columns:9em minmax(0,1fr) 7em 9em;gap:8px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.odds{display:flex;gap:2px;height:40px}.odds span{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:650;overflow:hidden;font-variant-numeric:tabular-nums}
+.odds span:first-child{background:var(--sea);color:var(--on);border-radius:4px 0 0 4px}.odds span:nth-child(2){background:var(--mid)}.odds span:last-child{background:var(--hot);color:var(--on);border-radius:0 4px 4px 0}
+.wk b{font-size:22px;display:block;line-height:1.15}
+.mo{display:grid;grid-template-columns:7em 9em minmax(0,1fr) minmax(0,1fr) 7em;gap:8px 22px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.mo h3{font-size:19px;white-space:nowrap}.mo b{font-size:26px;font-weight:750;display:block;line-height:1.1}
+.rg{position:relative;height:14px;background:var(--mid);border-radius:4px;margin-bottom:5px}.rg i{position:absolute;top:0;bottom:0;background:var(--b1);border-radius:4px}.rg u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink)}
+@media(max-width:760px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}.wk>:first-child,.wk>.odds{grid-column:1/-1}.mo{grid-template-columns:repeat(2,minmax(0,1fr))}.mo>:first-child,.mo>.w{grid-column:1/-1}}
+</style>
+<section class="band" id="weeks"><div class="in">
+<h2>Weeks 3 to 6, as odds</h2>
+<p class="lead">Past two weeks no model can name the weather on a given day. It can say which way a week leans.</p>
+<div class="key" style="margin:16px 0 10px"><span><i class="k" style="background:var(--sea)"></i>Cooler than normal</span><span><i class="k" style="background:var(--mid)"></i>Near normal</span><span><i class="k" style="background:var(--hot)"></i>Hotter than normal</span></div>
+<div id="wl"></div>
+</div></section>
+<section class="band" id="months" style="background:var(--pale)"><div class="in">
+<h2>The season ahead</h2>
+<p class="lead" id="mlead"></p>
+<div id="ml" style="margin-top:20px"></div>
+<p class="small" style="margin-top:14px">A heat wave day is part of three or more days in a row above the hottest 10% for that time of year. In winter that means an unusually warm spell.</p>
+</div></section>
+
+<section class="band" id="real"><div class="in">
+<h2>What the real version swaps in</h2>
+<style>#sw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 32px;margin-top:22px}#sw p{margin-top:4px}@media(max-width:900px){#sw{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){#sw{grid-template-columns:minmax(0,1fr)}}</style>
+<div id="sw"><div><h3>Days 1 to 15</h3><p>ECMWF daily forecasts, refreshed several times a day.</p></div><div><h3>Weeks 3 to 6</h3><p>ECMWF EC46, refreshed every day.</p></div><div><h3>Months ahead</h3><p>ECMWF SEAS5, refreshed once a month.</p></div><div><h3>Three models, not one</h3><p>This demo trains one model for every range. The real system trains one per range, because errors at day 3 look nothing like errors at month 3.</p></div></div>
+</div></section>
+<style>
+#lab{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px 40px;margin-top:24px}
+#set{display:grid;gap:14px;align-content:start}
+fieldset{border:0;margin:0;padding:0}legend{font-size:14px;font-weight:600;padding:0}
+.ck{display:flex;align-items:center;gap:10px;font-weight:400;font-size:16px;min-height:44px}.ck input{width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--sea)}
+#curve{height:290px;margin-top:10px}
+#bar{height:8px;background:var(--mid);border-radius:4px;margin:12px 0}#bar i{display:block;height:100%;width:0;background:var(--sea);border-radius:4px}
+#verdict{font-size:clamp(19px,2.2vw,25px);font-weight:650;line-height:1.25}
+.trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:32px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.6em;gap:10px;align-items:center;padding:6px 0;font-size:15px}.row u{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--sea)}.row b{text-align:right}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;font-weight:650;padding:10px 0}
+textarea{min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace}
+@media(max-width:900px){#lab{grid-template-columns:minmax(0,1fr)}#set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.trio,#set{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:7px 3px}}
+</style>
+<section class="band" id="training"><div class="in">
+<h2>Training data from previous years</h2>
+<p class="lead">The forecast above comes from a model that studied these years: what was forecast each day, beside what really happened. One year is held back to test it.</p>
+<table id="yrs" style="margin-top:20px"></table>
+<div style="margin-top:28px"><h3>A few of the rows</h3><p class="small" id="rowsn"></p><table id="rows"></table></div>
+<h2 style="margin-top:48px;font-size:clamp(23px,2.6vw,30px)">How it learns from them</h2>
+<div id="lab">
+<div id="set">
+<label>Model<select id="model"><option value="trees">Boosted trees (like XGBoost)</option><option value="net">Small neural network</option></select></label>
+<label>Learn from<select id="from"><option value="2021">2021 to 2024 (4 years)</option><option value="2022">2022 to 2024 (3 years)</option><option value="2023">2023 to 2024 (2 years)</option><option value="2024">2024 only (1 year)</option></select></label>
+<label>Training rounds: <span id="ro"></span><input type="range" id="rounds" min="10" max="300" step="10" value="120"></label>
+<fieldset><legend>Data it may use</legend>
+<label class="ck"><input type="checkbox" id="f1" checked>Humidity</label>
+<label class="ck"><input type="checkbox" id="f2" checked>Wind</label>
+<label class="ck"><input type="checkbox" id="f3" checked>Sea temperature</label></fieldset>
+<button class="go" id="go">Train the model</button>
+<p class="small" id="stale" role="status"></p>
+</div>
+<div>
+<p id="verdict" role="status"></p>
+<div id="bar"><i></i></div>
+<div class="key" id="ckey"></div>
+<svg id="curve" role="img" aria-label="Average error in degrees falling as training rounds increase"></svg>
+<p style="margin-top:12px"><a href="#top" style="color:inherit;font-weight:600">Back up to the forecast</a></p>
+</div></div>
+<div class="trio">
+<div><h3>What the model leaned on</h3><p class="small">Extra error when that input is scrambled</p><div id="imp" style="margin-top:8px"></div></div>
+<div><h3>Your training runs</h3><p class="small">Average miss on unseen days, lower is better</p><div id="runs" style="margin-top:8px"></div></div>
+</div>
+<details><summary>Train on your own data instead</summary>
+<p class="small" style="max-width:70ch">Choose a CSV file or paste rows with these columns: date, forecast, humidity, wind, observed. An extra sea column is optional. It needs at least 60 rows, and the latest fifth is kept back for the test. Nothing leaves this browser.</p>
+<div style="display:grid;gap:12px;margin-top:12px">
+<label>CSV file<input type="file" id="csv" accept=".csv,text/csv,text/plain"></label>
+<label>Or paste rows<textarea id="rowsin" spellcheck="false">date,forecast,humidity,wind,observed
+2025-06-01,40.1,42,18,42.3
+2025-06-02,40.8,39,24,43.4</textarea></label>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button id="use">Use these rows</button><button id="back">Back to simulated data</button></div>
+<p id="msg" role="status"></p></div></details>
+</div></section>
+
+<div id="tip" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),MO='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),DY='Sun Mon Tue Wed Thu Fri Sat'.split(' ');
+// Rough monthly normals for Doha, used only to make the simulation believable
+const HI=[22,24,28,33,39,42,42,41.5,39,35.5,30,24.5],LO=[14,15,17.5,22,26.5,29,31,31,28.5,25.5,21,16.5],HU=[73,70,62,53,43,41,49,57,61,63,66,73],RA=[6,5,7,4,1,0,0,0,0,1,5,6];
+const PL={doha:['Doha',0,0,0],khor:['Al Khor',.2,3,.3],wakrah:['Al Wakrah',-.4,4,-.3],dukhan:['Dukhan',.5,-4,.5],mesaieed:['Mesaieed',.3,2,.1]};
+const DAYMS=864e5,N=215,M=51;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mean=a=>a.reduce((s,v)=>s+v,0)/a.length,r0=Math.round,pc=v=>r0(v*100)+'%';
+const q=(s,p)=>{const k=(s.length-1)*p,i=Math.floor(k);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(k-i)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const doy=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/DAYMS);
+const clim=(A,d)=>{const x=(doy(d)-15)/30.42,f=Math.floor(x),t=x-f;return A[(f+12)%12]*(1-t)+A[(f+13)%12]*t};
+const SD=d=>2.1+.45*Math.cos(doy(d)/365*2*Math.PI);
+const full=d=>d.toLocaleString('en',{month:'long'}),nice=d=>d.getDate()+' '+MO[d.getMonth()],iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const m=/^(\d{4})-(\d\d?)-(\d\d?)$/.exec((s||'').trim());return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const RNG=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const G=r=>()=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.2832*r());
+const hash=s=>[...s].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261);
+const nHi=(p,d)=>clim(HI,d)+PL[p][1],nHu=(p,d)=>clim(HU,d)+PL[p][2];
+// How the simulated raw forecast goes wrong: the pattern the model has to discover
+const miss=(p,t,h,w,s,d)=>1.2+.9*Math.max(0,(t-36)/6)+.08*(w-16)-.05*(h-nHu(p,d))+.5*s+PL[p][3];
+const feat=(f,h,w,s,d)=>{const a=doy(d)/365*2*Math.PI;return[f,h,w,s,Math.cos(a),Math.sin(a)]};
+
+function archive(p){
+  const g=G(RNG(hash(p))),out=[];let a=0,h=0,w=0,s=0;
+  for(let d=new Date(2021,0,1);d.getFullYear()<2026;d=add(d,1)){
+    a=.75*a+.66*g();h=.7*h+.71*g();w=.6*w+.8*g();s=.98*s+.14*g();
+    const t=nHi(p,d)+.4+a*SD(d),hu=clamp(nHu(p,d)+8*h-1.2*a+2*s,12,98),wi=clamp(16+6*w,3,60),f=t-miss(p,t,hu,wi,s,d)+.9*g();
+    out.push({d,x:feat(f,hu,wi,s,d),y:t});
+  }return out}
+
+function trees(X,y,cols){
+  const B=24,lr=.1,E=cols.map(c=>{const s=X.map(r=>r[c]).sort((a,b)=>a-b);return Array.from({length:B-1},(_,i)=>s[Math.floor((i+1)*s.length/B)])});
+  const bin=X.map(r=>cols.map((c,j)=>{let b=0;while(b<B-1&&r[c]>E[j][b])b++;return b})),base=mean(y),P=y.map(()=>base),T=[],min=Math.max(5,X.length/80);
+  const grow=(I,dep,R)=>{
+    let S=0;for(const i of I)S+=R[i];const leaf={v:S/(I.length+1)};if(!dep||I.length<2*min)return leaf;
+    let best=S*S/(I.length+1)+1e-6,J=-1,K=0;
+    cols.forEach((_,j)=>{const s=new Float64Array(B),n=new Float64Array(B);for(const i of I){s[bin[i][j]]+=R[i];n[bin[i][j]]++}
+      let a=0,c=0;for(let k=0;k<B-1;k++){a+=s[k];c+=n[k];const e=I.length-c;if(c<min||e<min)continue;const v=a*a/(c+1)+(S-a)**2/(e+1);if(v>best){best=v;J=j;K=k}}});
+    if(J<0)return leaf;
+    return{c:cols[J],t:E[J][K],l:grow(I.filter(i=>bin[i][J]<=K),dep-1,R),r:grow(I.filter(i=>bin[i][J]>K),dep-1,R)}};
+  const run=(n,x)=>{while(n.c!==undefined)n=x[n.c]<=n.t?n.l:n.r;return n.v},all=X.map((_,i)=>i);
+  return{step(){const t=grow(all,3,y.map((v,i)=>v-P[i]));T.push(t);X.forEach((x,i)=>P[i]+=lr*run(t,x))},predict(x){let s=base;for(const t of T)s+=lr*run(t,x);return s}}}
+
+function net(X,y,cols){
+  const r=RNG(7),n=cols.length,H=12,mu=cols.map(c=>mean(X.map(x=>x[c]))),sd=cols.map((c,j)=>Math.sqrt(mean(X.map(x=>(x[c]-mu[j])**2)))||1),z=x=>cols.map((c,j)=>(x[c]-mu[j])/sd[j]);
+  const Z=X.map(z),L=H*(n+2)+1,p=Float64Array.from({length:L},()=>(r()-.5)*.8),m=new Float64Array(L),v=new Float64Array(L),a=new Float64Array(H),O=X.map((_,i)=>i);let t=0;
+  const f=u=>{let o=p[L-1];for(let h=0;h<H;h++){const k=h*(n+2);let s=p[k+n];for(let j=0;j<n;j++)s+=p[k+j]*u[j];a[h]=Math.tanh(s);o+=p[k+n+1]*a[h]}return o};
+  return{step(){for(let i=O.length-1;i>0;i--){const j=r()*(i+1)|0;[O[i],O[j]]=[O[j],O[i]]}
+    for(let b=0;b<O.length;b+=64){const g=new Float64Array(L),e=Math.min(O.length,b+64);
+      for(let q=b;q<e;q++){const u=Z[O[q]],d=(f(u)-y[O[q]])/(e-b);g[L-1]+=d;for(let h=0;h<H;h++){const k=h*(n+2),c=d*p[k+n+1]*(1-a[h]*a[h]);for(let j=0;j<n;j++)g[k+j]+=c*u[j];g[k+n]+=c;g[k+n+1]+=d*a[h]}}
+      t++;for(let i=0;i<L;i++){m[i]=.9*m[i]+.1*g[i];v[i]=.999*v[i]+.001*g[i]*g[i];p[i]-=.004*(m[i]/(1-.9**t))/(Math.sqrt(v[i]/(1-.999**t))+1e-8)}}},predict:x=>f(z(x))}}
+
+let own=null,fit=null,hist=[],raw=0,total=0,busy=false,runs=[],test=[],train=[],cols=[],F=null,testName='2025',names='';
+const NAME=['Forecast temperature','Humidity','Wind','Sea temperature','Time of year'];
+const mae=(R,f)=>mean(R.map(r=>Math.abs(r.y-r.x[0]-(f?f.predict(r.x):0))));
+const sig=()=>['place','model','from','rounds'].map(i=>$(i).value).join()+[1,2,3].map(i=>$('f'+i).checked)+(own?own.length:'');
+let done='';
+
+function setup(){
+  const D=own||archive($('place').value);
+  if(own){const c=Math.floor(D.length*.8);train=D.slice(0,c);test=D.slice(c);testName='the held-back days'}
+  else{const y=+$('from').value;train=D.filter(r=>r.d.getFullYear()>=y&&r.d.getFullYear()<2025);test=D.filter(r=>r.d.getFullYear()===2025);testName='2025'}
+  cols=[0,...[1,2,3].filter(i=>$('f'+i).checked),4,5];
+  const X=train.map(r=>r.x),y=train.map(r=>r.y-r.x[0]);fit=($('model').value==='net'?net:trees)(X,y,cols);
+  raw=mae(test);hist=[[mae(train),raw]];total=+$('rounds').value;done=sig();
+  const Y={};[...train.map(v=>[v,'Learning']),...test.map(v=>[v,'Testing'])].forEach(([v,u])=>{const k=v.d.getFullYear()+' '+u;(Y[k]=Y[k]||{y:v.d.getFullYear(),u,R:[]}).R.push(v)});
+  $('yrs').innerHTML='<thead><tr><th>Year</th><th>Used for</th><th>Days</th><th>Average high</th><th>Hottest day</th><th>Forecast was off by</th></tr></thead>'+Object.values(Y).map(v=>`<tr><td><b>${v.y}</b></td><td>${v.u}</td><td>${v.R.length}</td><td>${mean(v.R.map(k=>k.y)).toFixed(1)}°</td><td>${Math.max(...v.R.map(k=>k.y)).toFixed(1)}°</td><td>${mae(v.R).toFixed(2)}°</td></tr>`).join('');
+  $('rowsn').textContent=`${train.length.toLocaleString('en')} days to learn from and ${test.length} held back for the test. ${own?'Your data.':'Simulated.'} Latest five shown.`;
+  $('rows').innerHTML='<thead><tr><th>Date</th><th>Forecast °C</th><th>Humidity %</th><th>Wind km/h</th><th>Actual °C</th></tr></thead>'+train.slice(-5).map(r=>`<tr><td>${nice(r.d)}</td><td>${r.x[0].toFixed(1)}</td><td>${r0(r.x[1])}</td><td>${r0(r.x[2])}</td><td>${r.y.toFixed(1)}</td></tr>`).join('')}
+const step=()=>{fit.step();hist.push([mae(train,fit),mae(test,fit)])};
+function finish(){
+  busy=false;$('go').textContent='Train the model';
+  const e=hist[hist.length-1][1],r=RNG(3);
+  runs.unshift({t:($('model').value==='net'?'Neural net':'Trees')+`, ${hist.length-1} rounds`+(own?', your data':`, ${2025-$('from').value} yr`)+(cols.length<6?`, ${cols.length-2} of 4 inputs`:''),e});runs=runs.slice(0,5);
+  const im=cols.filter(c=>c<5).map(c=>{const o=test.map((_,i)=>i).sort(()=>r()-.5),S=test.map((t,i)=>{const x=t.x.slice(),u=test[o[i]].x;x[c]=u[c];if(c===4)x[5]=u[5];return{y:t.y-t.x[0]+x[0],x}});return[NAME[c],Math.max(0,mae(S,fit)-e)]}).sort((a,b)=>b[1]-a[1]),mx=Math.max(.01,...im.map(i=>i[1]));
+  $('imp').innerHTML=im.map(i=>`<div class="row"><span>${i[0]}</span><u style="width:${i[1]/mx*100}%"></u><b>+${i[1].toFixed(2)}°</b></div>`).join('');
+  const m2=Math.max(raw,...runs.map(x=>x.e));
+  $('runs').innerHTML=runs.map(x=>`<div class="row"><span>${x.t}</span><u style="width:${x.e/m2*100}%"></u><b>${x.e.toFixed(2)}°</b></div>`).join('')+`<div class="row"><span>No correction</span><u style="width:${raw/m2*100}%;background:var(--mut)"></u><b>${raw.toFixed(2)}°</b></div>`;
+  curve();stale();forecast()}
+function start(){
+  if(busy){total=hist.length-1;return}
+  setup();busy=true;$('go').textContent='Stop training';
+  $('curve').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  const t0=performance.now(),n=total,ms=1800+n*22;
+  const tick=()=>{const want=Math.min(total,Math.ceil((performance.now()-t0)/ms*n)),lim=performance.now()+40;while(hist.length-1<want&&performance.now()<lim)step();if(hist.length-1>=total){if(hist.length<2)step();finish()}else{curve();requestAnimationFrame(tick)}};
+  requestAnimationFrame(tick)}
+function stale(){$('stale').textContent=fit&&!busy&&done!==sig()?'Training settings changed. Train the model to use them.':''}
+
+const line=(P)=>P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+let cx=null;
+function curve(){
+  const e=hist[hist.length-1],n=hist.length-1,s=$('curve'),W=s.clientWidth,H=s.clientHeight,top=Math.ceil(Math.max(raw,hist[0][0])*1.15*2)/2;
+  document.querySelector('#bar i').style.width=n/Math.max(1,total)*100+'%';
+  $('verdict').textContent=busy?`Round ${n} of ${total}: average miss is ${e[1].toFixed(2)} °C`:e[1]<raw?`The average miss on ${testName} fell from ${raw.toFixed(2)} °C to ${e[1].toFixed(2)} °C`:`No improvement on ${testName}: ${e[1].toFixed(2)} °C against ${raw.toFixed(2)} °C without correction`;
+  $('ckey').innerHTML=[['--b1','Days it learned from',e[0]],['--sea','Unseen days',e[1]],['--mut','No correction',raw]].map(k=>`<span><i class="k" style="background:var(${k[0]});height:4px;vertical-align:middle"></i>${k[1]} <b>${k[2].toFixed(2)}°</b></span>`).join('');
+  if(!W)return;const x=i=>34+i/Math.max(1,total)*(W-44),y=v=>H-30-v/top*(H-44);cx={x,W,H};let o='';
+  for(let v=0;v<=top;v+=.5)o+=`<line x1="34" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+(v%1?'':`<text x="26" y="${y(v)+4}" text-anchor="end">${v}°</text>`);
+  for(let i=0;i<=4;i++)o+=`<text x="${x(total*i/4)}" y="${H-8}" text-anchor="${i===4?'end':i?'middle':'start'}">${i?r0(total*i/4):'Round 0'}</text>`;
+  s.innerHTML=o+`<path d="M34 ${y(raw)}H${W-10}" stroke="var(--mut)" stroke-width="2" stroke-dasharray="6 5"/>`+[[0,'--b1'],[1,'--sea']].map(k=>`<path d="${line(hist.map((h,i)=>[x(i),y(h[k[0]])]))}" fill="none" stroke="var(${k[1]})" stroke-width="${k[0]?3:2}" stroke-linejoin="round"/>`).join('')+`<circle cx="${x(n)}" cy="${y(e[1])}" r="5" fill="var(--sea)" stroke="var(--bg)" stroke-width="2"/><line class="c" y1="8" y2="${H-30}" stroke="var(--ink)" visibility="hidden"/>`}
+
+const num=(i,a,b,f)=>{const v=$(i).value;return v===''||isNaN(v)?f:clamp(+v,a,b)};
+const runsOf=(A,f)=>{const o=A.map(()=>0);let s=0;for(let i=0;i<=A.length;i++)if(i===A.length||!f(i)){if(i-s>=3)for(let k=s;k<i;k++)o[k]=1;s=i+1}return o};
+function ensemble(p,d0,o){
+  const r=RNG(hash(p+iso(d0))),g=G(r),D=Array.from({length:N},(_,i)=>add(d0,i+1)),ar=(k,a)=>D.map(()=>a=k*a+Math.sqrt(1-k*k)*g());
+  const sT=ar(.8,0).map((v,t)=>.6*v+o.a*.95**(t+1)),sH=ar(.75,o.h),sW=ar(.65,o.w),out=[];
+  for(let m=0;m<M;m++){const T=ar(.75,g()),Hh=ar(.7,g()),Ww=ar(.6,g()),off=.45*g();
+    out.push(D.map((d,t)=>{const w=o.free?0:1/(1+((t+1)/10)**4),v=Math.sqrt(1-w*w),S=SD(d),a=(w*sT[t]+v*T[t])*S+(o.free?0:(1-w)*(o.sig+off)),
+      h=clamp(nHu(p,d)+8*(w*sH[t]+v*Hh[t])-.5*a+(o.free?0:o.dh),12,98),wi=clamp(16+(o.free?0:o.dw)+6*(w*sW[t]+v*Ww[t]),3,60),
+      hi=nHi(p,d)+a;let raw=hi,c=hi;if(!o.free){raw=hi-miss(p,hi,h,wi,o.sea,d);c=raw+fit.predict(feat(raw,h,wi,o.sea,d))}
+      return{hi:c,raw,h,w:wi,lo:Math.min(c-3,clim(LO,d)+PL[p][1]*.5+.6*a),rain:r()<clim(RA,d)/100*(h>nHu(p,d)?1.7:.4)}}))}
+  return{D,out}}
+
+function forecast(){
+  if(!fit)return;const p=$('place').value,d0=parse($('start').value)||new Date(),sea=+$('sea').value,sh=+$('sham').value,S=SD(d0);
+  const rt=num('rt',5,55,nHi(p,d0)),rh=num('rh',5,100,nHu(p,d0)),rw=num('rw',0,80,16);
+  const o={a:clamp((rt-nHi(p,d0))/S,-4,4),h:clamp((rh-nHu(p,d0))/8,-4,4),w:clamp((rw-16)/6,-3,5),sea,sig:.4+.55*sea+.35*sh,dh:2.5*sea-3*sh,dw:3*sh};
+  const E=ensemble(p,d0,o),D=E.D,B=ensemble(p,d0,{...o,free:1}),thr=D.map(d=>nHi(p,d)+1.28*SD(d)),cold=D.map(d=>nHi(p,d)-1.28*SD(d));
+  const hw=E.out.map(m=>runsOf(m,i=>m[i].hi>thr[i])),cs=E.out.map(m=>runsOf(m,i=>m[i].hi<cold[i])),bw=B.out.map(m=>runsOf(m,i=>m[i].hi>thr[i]));
+  const col=(t,k)=>E.out.map(m=>m[t][k]),Q=D.map((d,t)=>{const s=col(t,'hi').sort((a,b)=>a-b);return[.1,.25,.5,.75,.9].map(k=>q(s,k))});
+  const Qs=Q.map((_,t)=>{const w=t<13?0:Math.min(12,r0((t-12)/3)),a=Math.max(t<13?t:13,t-w),b=Math.min(N-1,t+w),z=Q.slice(a,b+1);return Q[0].map((_,k)=>mean(z.map(v=>v[k])))});
+  F={D,Q:Qs,thr,norm:D.map(d=>nHi(p,d)),p};
+  const any=(A,a,b)=>mean(A.map(m=>m.slice(a,b).some(Boolean)?1:0));
+  // months fully inside the window
+  const ms=[];for(let k=1;k<8;k++){const a=new Date(d0.getFullYear(),d0.getMonth()+k,1),b=new Date(d0.getFullYear(),d0.getMonth()+k+1,0),i=r0((a-D[0])/DAYMS),j=r0((b-D[0])/DAYMS);if(i>=0&&j<N)ms.push({a,i,j:j+1})}
+  const Ms=ms.map(({a,i,j})=>{const sl=k=>E.out.map(m=>mean(m.slice(i,j).map(v=>v[k]))),cnt=A=>A.map(m=>m.slice(i,j).reduce((s,v)=>s+v,0)),h=cnt(hw).sort((x,y)=>x-y),bn=mean(cnt(bw)),hi=mean(sl('hi')),nn=mean(D.slice(i,j).map(d=>nHi(p,d))),hu=mean(sl('h')),nh=mean(D.slice(i,j).map(d=>nHu(p,d)));
+    return{a,len:j-i,hi,nn,hu,nh,av:mean(h),lo:r0(q(h,.1)),up:r0(q(h,.9)),more:mean(h.map(v=>v>bn?1:0)),bn}});
+  const top=Ms.reduce((x,m)=>m.hi>x.hi?m:x,Ms[0]),h15=any(hw,0,15),c15=any(cs,0,15);
+  $('figs').innerHTML=[[r0(Q[0][2])+'°',`high tomorrow in ${PL[p][0]}`],h15>=c15?[pc(h15),'heat wave chance in 15 days']:[pc(c15),'cold spell chance in 15 days'],[r0(top.hi)+'°',`average high in ${full(top.a)}, the hottest month ahead`]].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+  // alerts
+  const al=+$('alert').value/100,find=(A,c,w)=>{const P=D.slice(0,15).map((_,t)=>mean(A.map(m=>m[t]))),R=[];let s=-1;for(let t=0;t<=15;t++){const on=t<15&&P[t]>=al;if(on&&s<0)s=t;if(!on&&s>=0){R.push(`<p class="${c}">${w}, ${nice(D[s])}${t-1>s?' to '+nice(D[t-1]):''}: up to ${pc(Math.max(...P.slice(s,t)))} chance</p>`);s=-1}}return R};
+  const L=[...find(hw,'h','Heat wave alert'),...find(cs,'c','Cold spell alert')];
+  $('alerts').innerHTML=L.join('')||`<p>No alert. The chance of a heat wave in the next 15 days is ${pc(h15)}, and of a cold spell ${pc(c15)}.</p>`;
+  // days
+  const T=D.slice(0,15).map((d,t)=>{const h=mean(col(t,'h')),hi=Q[t][2],rh=clamp(h*.62,8,95),e=rh/100*6.105*Math.exp(17.27*hi/(237.7+hi));return{d,hi,lo:mean(col(t,'lo')),raw:mean(col(t,'raw')),h,w:mean(col(t,'w')),rn:mean(col(t,'rain').map(Number)),fl:hi<24?hi:Math.max(hi,hi+.5555*(e-10)),x:hi>thr[t]}});
+  const a=Math.floor(Math.min(...T.map(v=>v.lo)))-1,b=Math.ceil(Math.max(...T.map(v=>Math.max(v.hi,v.raw))))+1,X=v=>(v-a)/(b-a)*100;
+  $('dl').innerHTML='<div class="day hd"><span>Day</span><span>Low</span><span></span><span>High</span><span>Feels like</span><span>Humidity</span><span>Wind</span><span>Rain</span></div>'+T.map(v=>`<div class="day"><span class="d">${DY[v.d.getDay()]} ${nice(v.d)}</span><span class="lo">${r0(v.lo)}°</span><div class="trk" title="High before correction: ${v.raw.toFixed(1)}°, after: ${v.hi.toFixed(1)}°"><i class="${v.x?'x':''}" style="left:${X(v.lo)}%;width:${X(v.hi)-X(v.lo)}%"></i><u style="left:${X(v.raw)}%"></u></div><b class="hi">${r0(v.hi)}°</b><span class="e"><s>Feels</s>${r0(v.fl)}°</span><span class="e"><s>Humidity</s>${pc(v.h/100)}</span><span class="e"><s>Wind</s>${r0(v.w)} km/h</span><span class="e"><s>Rain</s>${pc(v.rn)}</span></div>`).join('');
+  // weeks
+  $('wl').innerHTML=[0,1,2,3].map(k=>{const i=15+k*7,j=i+7,nn=mean(D.slice(i,j).map(d=>nHi(p,d))),s=.31*SD(D[i]),A=E.out.map(m=>mean(m.slice(i,j).map(v=>v.hi))-nn),c=mean(A.map(v=>v<-s?1:0)),h=mean(A.map(v=>v>s?1:0)),n=1-c-h,nh=mean(D.slice(i,j).map(d=>nHu(p,d))),hu=mean(E.out.map(m=>mean(m.slice(i,j).map(v=>v.h))>nh?1:0)),P=[c,n,h].map(v=>r0(v*100));P[1]=100-P[0]-P[2];
+    return`<div class="wk"><h3>${nice(D[i])} to ${nice(D[j-1])}</h3><div class="odds" role="img" aria-label="Cooler ${P[0]}%, near normal ${P[1]}%, hotter ${P[2]}%">${P.map(v=>`<span style="flex:${Math.max(v,.5)} 0 0">${v>7?v+'%':''}</span>`).join('')}</div><div><b>${r0(nn+mean(A))}°</b><span class="small">average high</span></div><div><b>${pc(hu)}</b><span class="small">chance of a more humid week</span></div></div>`}).join('');
+  // months
+  const w=Ms.reduce((x,m)=>m.more>x.more?m:x,Ms[0]);
+  $('mlead').textContent=(w.more>=.5?`${full(w.a)} stands out, with a ${pc(w.more)} chance of more heat wave days than normal.`:'No month leans towards more heat wave days than normal.')+` These are averages and odds, never dates.`;
+  $('ml').innerHTML=Ms.map(m=>{const df=m.hi-m.nn,dh=r0(m.hu-m.nh);return`<div class="mo"><h3>${MO[m.a.getMonth()]} ${m.a.getFullYear()}</h3><div><b>${m.hi.toFixed(1)}°</b><span class="small">high, ${Math.abs(df)<.05?'as normal':(df>0?'+':'−')+Math.abs(df).toFixed(1)+'° vs normal'}</span></div><div class="w"><div class="rg"><i style="left:${m.lo/m.len*100}%;width:${Math.max(1,(m.up-m.lo)/m.len*100)}%"></i><u style="left:${m.av/m.len*100}%"></u></div><span class="small">About ${r0(m.av)} heat wave days, could be ${m.lo} to ${m.up}</span></div><div class="w"><div class="rg"><i style="left:0;width:${m.more*100}%;background:var(--hot)"></i></div><span class="small">${pc(m.more)} chance of more than normal</span></div><div><b>${r0(m.hu)}%</b><span class="small">humidity, ${dh?(dh>0?'+':'−')+Math.abs(dh)+' pts':'as normal'}</span></div></div>`}).join('');
+  fan()}
+
+let fx=null;
+function fan(){
+  if(!F)return;const s=$('fan'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const l=36,r=W-6,w=r-l,tp=30,bt=H-28;
+  const x=t=>l+w*(t<=14?t/14*.4:t<=44?.4+(t-14)/30*.24:.64+(t-44)/(N-45)*.36);
+  let lo=Math.min(...F.Q.map(v=>v[0]),...F.norm),hi=Math.max(...F.Q.map(v=>v[4]),...F.thr);lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;const y=v=>bt-(v-lo)/(hi-lo)*(bt-tp);
+  const area=(a,b)=>line(F.Q.map((v,t)=>[x(t),y(v[b])]))+line(F.Q.map((v,t)=>[x(t),y(v[a])]).reverse()).replace('M','L')+'Z';
+  let o='';for(let v=lo;v<=hi;v+=5)o+=`<line x1="${l}" x2="${r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink)" opacity=".14"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${v}°</text>`;
+  o+=`<path d="${area(0,4)}" fill="var(--b1)"/><path d="${area(1,3)}" fill="var(--b2)"/><path d="${line(F.norm.map((v,t)=>[x(t),y(v)]))}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5"/><path d="${line(F.thr.map((v,t)=>[x(t),y(v)]))}" fill="none" stroke="var(--hot)" stroke-width="2" stroke-dasharray="2 4"/><path d="${line(F.Q.map((v,t)=>[x(t),y(v[2])]))}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>`;
+  [[0,14,'Day by day'],[14,44,W<520?'Weeks':'Weeks 3 to 6'],[44,N-1,W<520?'Months':'Months ahead']].forEach((z,i)=>{if(i)o+=`<line x1="${x(z[0])}" x2="${x(z[0])}" y1="4" y2="${bt}" stroke="var(--ink)"/>`;o+=`<text x="${x(z[0])+(i?8:0)}" y="16" style="font-weight:700;font-size:14px">${z[2]}</text>`});
+  let last=-99;[0,7,14,29,44,...F.D.map((d,t)=>d.getDate()===1&&t>60?t:-1).filter(t=>t>0)].forEach(t=>{const m=t>60,X=x(t);if(X-last<(m?34:48)||X>r-18)return;last=X;o+=`<text x="${X}" y="${H-8}" text-anchor="${t?'middle':'start'}">${m?MO[F.D[t].getMonth()]:nice(F.D[t])}</text>`});
+  s.innerHTML=o+`<line class="c" y1="${tp-6}" y2="${bt}" stroke="var(--ink)" visibility="hidden"/>`;fx={x}}
+
+const tip=$('tip'),hover=(s,f)=>{const mv=e=>{const c=s.querySelector('.c');if(!c)return;const [X,txt]=f(e.clientX-s.getBoundingClientRect().left);c.setAttribute('x1',X);c.setAttribute('x2',X);c.setAttribute('visibility','visible');tip.hidden=false;tip.textContent=txt;tip.style.left=clamp(e.clientX+14,8,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-14)+'px'};
+  s.addEventListener('pointermove',mv);s.addEventListener('pointerdown',mv);s.addEventListener('pointerleave',()=>{tip.hidden=true;s.querySelector('.c')?.setAttribute('visibility','hidden')})};
+hover($('fan'),X=>{let t=0;while(t<N-1&&fx.x(t+1)<=X)t++;const v=F.Q[t];return[fx.x(t),`${t>13?'Around ':''}${nice(F.D[t])}\nExpected high ${v[2].toFixed(1)}°\n8 in 10: ${r0(v[0])}° to ${r0(v[4])}°\nNormal ${r0(F.norm[t])}°`]});
+hover($('curve'),X=>{const i=clamp(r0((X-34)/(cx.W-44)*total),0,hist.length-1);return[cx.x(i),`Round ${i}\nUnseen days ${hist[i][1].toFixed(2)}°\nLearned days ${hist[i][0].toFixed(2)}°`]});
+
+const labels=()=>{const s=+$('sea').value;$('seao').textContent=s?(s>0?'+':'−')+Math.abs(s)+' °C':'normal';$('ro').textContent=$('rounds').value;$('alo').textContent=$('alert').value+'%'};
+const typical=()=>{const d=parse($('start').value)||new Date(),p=$('place').value;$('rt').value=r0(nHi(p,d)+1);$('rh').value=r0(nHu(p,d));$('rw').value=16};
+const now=new Date(),yr=now.getFullYear()+(now.getMonth()>4?1:0);
+const PRE=[['Today',now],['June heat wave',new Date(yr,5,10),48.5,22,30,1,1],['Humid August',new Date(yr,7,5),42,80,8,2,-1],['January cold spell',new Date(now.getFullYear()+1,0,12),14,60,34,-1.5,1]];
+$('pre').innerHTML=PRE.map((p,i)=>`<button data-i="${i}" aria-pressed="${!i}">${p[0]}</button>`).join('');
+const press=i=>document.querySelectorAll('#pre button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+$('pre').addEventListener('click',e=>{const i=e.target.dataset.i;if(!i)return;const p=PRE[i];$('start').value=iso(p[1]);typical();if(p[2]){$('rt').value=p[2];$('rh').value=p[3];$('rw').value=p[4]}$('sea').value=p[2]?p[5]:.5;$('sham').value=p[2]?p[6]:0;press(+i);labels();if(!busy)forecast()});
+$('place').innerHTML=Object.entries(PL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('start').value=iso(now);typical();labels();
+let tm;const soon=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!busy)forecast()},60)};
+['start','place'].forEach(i=>$(i).addEventListener('change',()=>{typical();press(-1);soon();stale()}));
+['rt','rh','rw','sea','sham'].forEach(i=>$(i).addEventListener('input',()=>{press(-1);labels();soon()}));
+$('alert').addEventListener('input',()=>{labels();soon()});
+['model','from','rounds','f1','f2','f3'].forEach(i=>$(i).addEventListener('input',()=>{labels();stale()}));
+$('go').addEventListener('click',start);
+
+const say=t=>$('msg').textContent=t;
+$('csv').addEventListener('change',e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('rowsin').value=t;say('File loaded. Press “Use these rows”.')}).catch(()=>say('That file could not be read.'))});
+$('use').addEventListener('click',()=>{
+  if(busy)return say('Wait for the current training to finish.');
+  const L=$('rowsin').value.trim().split(/\r?\n/).map(l=>l.split(/[,;\t]/).map(c=>c.trim().replace(/^"|"$/g,''))),h=L.shift().map(c=>c.toLowerCase()),k=['date','forecast','humidity','wind','observed'].map(c=>h.indexOf(c)),s=h.indexOf('sea');
+  if(k.includes(-1))return say('The first line must name the columns: date, forecast, humidity, wind, observed.');
+  const R=L.map(c=>{const d=parse(c[k[0]]),v=k.slice(1).map(i=>c[i]===''||c[i]===undefined?NaN:+c[i]),z=s<0?0:+c[s]||0;return d&&v.every(isFinite)?{d,x:feat(v[0],v[1],v[2],z,d),y:v[3]}:null}).filter(Boolean).sort((a,b)=>a.d-b.d);
+  if(R.length<60)return say(`Found ${R.length} usable rows. It needs at least 60, with dates written like 2025-06-01.`);
+  own=R;say(`Using your ${R.length} rows.`+(L.length>R.length?` ${L.length-R.length} rows could not be read.`:''));start()});
+$('back').addEventListener('click',()=>{if(busy)return say('Wait for the current training to finish.');if(!own)return say('Already using simulated data.');own=null;say('Back to simulated data.');start()});
+
+setup();while(hist.length-1<total)step();finish();
+const ro=new ResizeObserver(()=>{fan();if(!busy)curve()});ro.observe($('fan'));ro.observe($('curve'));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
